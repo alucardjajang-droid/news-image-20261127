@@ -14,6 +14,7 @@ Usage:
 """
 import os
 import shutil
+import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -25,6 +26,24 @@ def main() -> None:
         out_dir = sys.argv[1]
     else:
         out_dir = os.environ.get("OUTPUT_DIR", "/output")
+    if not os.path.isfile(SRC):
+        raise SystemExit(f"error: bundled image missing: {SRC}")
+    with open(SRC, "rb") as f:
+        signature = f.read(8)
+    if signature != b"\x89PNG\r\n\x1a\n":
+        raise SystemExit(f"error: bundled file is not a valid PNG: {SRC}")
+    size = os.path.getsize(SRC)
+    if size > 1048576:
+        raise SystemExit(f"error: bundled image exceeds 1 MiB: {size} bytes")
+    with open(SRC, "rb") as f:
+        header = f.read(24)
+    if len(header) < 24 or header[12:16] != b"IHDR":
+        raise SystemExit(f"error: bundled PNG has no IHDR chunk: {SRC}")
+    width, height = struct.unpack(">II", header[16:24])
+    if width > 1024 or height > 1024:
+        raise SystemExit(
+            f"error: bundled image exceeds 1024x1024: {width}x{height}"
+        )
     os.makedirs(out_dir, exist_ok=True)
     dst = os.path.join(out_dir, "entry.png")
     shutil.copyfile(SRC, dst)
