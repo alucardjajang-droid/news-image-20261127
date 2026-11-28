@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-"""Sum up 27 November 2026 world news in one image.
+"""Entry point for the make.fun news-image bounty (27 November 2026).
 
-The image is bundled in this repository as entry.png (1024x1024,
-127128 bytes, created 2026-11-28 from verified news of 27 Nov 2026).
-This program only copies those exact bytes to /output/entry.png,
-using only the Python standard library, with no network access.
-Running it twice writes identical bytes.
+Copies the bundled entry.png (sitting beside this file) to
+/output/entry.png, creating /output if needed.
+
+Standard library only, no network, deterministic: the output is a
+byte-for-byte copy of the bundled image.
+
+Usage:
+    python3 main.py            # writes /output/entry.png
+    python3 main.py /tmp/out   # writes /tmp/out/entry.png (for testing)
+    OUTPUT_DIR=/tmp/out python3 main.py
 """
 import os
 import shutil
@@ -13,17 +18,17 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "entry.png")
-OUT_DIR = "/output"
-OUT = os.path.join(OUT_DIR, "entry.png")
 
-def main():
-    if not os.path.exists(SRC):
-        print(f"missing bundled image: {SRC}", file=sys.stderr)
-        return 1
-    os.makedirs(OUT_DIR, exist_ok=True)
-    shutil.copyfile(SRC, OUT)
-    print(f"wrote {OUT}")
-    return 0
+
+def main() -> None:
+    if len(sys.argv) > 1:
+        out_dir = sys.argv[1]
+    else:
+        out_dir = os.environ.get("OUTPUT_DIR", "/output")
+    os.makedirs(out_dir, exist_ok=True)
+    dst = os.path.join(out_dir, "entry.png")
+    shutil.copyfile(SRC, dst)
+
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()
